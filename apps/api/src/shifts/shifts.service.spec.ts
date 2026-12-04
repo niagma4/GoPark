@@ -7,6 +7,7 @@ describe('ShiftsService (HU-02)', () => {
   let prisma: {
     cashShift: { findFirst: jest.Mock; create: jest.Mock; update: jest.Mock; findUnique: jest.Mock; findMany: jest.Mock };
     $transaction: jest.Mock;
+    $queryRaw: jest.Mock;
   };
   let service: ShiftsService;
 
@@ -14,6 +15,7 @@ describe('ShiftsService (HU-02)', () => {
     prisma = {
       cashShift: { findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), findUnique: jest.fn(), findMany: jest.fn() },
       $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
     };
     service = new ShiftsService(prisma as unknown as PrismaService);
   });

@@ -9,6 +9,27 @@ export interface User {
 
 export type CashResult = 'CUADRADO' | 'FALTANTE' | 'SOBRANTE';
 
+export interface ParkingVisit {
+  id: string;
+  plate: string;
+  vehicleType: 'CAR' | 'MOTORCYCLE';
+  enteredAt: string;
+  exitedAt: string | null;
+  amount: number | null;
+}
+
+export interface ParkingOccupancy {
+  total: number;
+  occupied: number;
+  available: number;
+}
+
+export interface ParkingMetrics extends ParkingOccupancy {
+  revenue: number;
+  closed: number;
+  visits: ParkingVisit[];
+}
+
 export interface CashShift {
   id: string;
   userId: string;

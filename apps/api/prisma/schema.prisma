@@ -23,6 +23,11 @@ enum ShiftStatus {
   CLOSED
 }
 
+enum VehicleType {
+  CAR
+  MOTORCYCLE
+}
+
 model User {
   id           String      @id @default(uuid())
   name         String
@@ -49,7 +54,30 @@ model CashShift {
   notes          String?
   openedAt       DateTime    @default(now())
   closedAt       DateTime?
+  entries        ParkingVisit[] @relation("EntryShift")
+  exits          ParkingVisit[] @relation("ExitShift")
 
   @@index([userId, status])
   @@index([openedAt])
+}
+
+model ParkingVisit {
+  id           String      @id @default(uuid())
+  plate        String
+  vehicleType  VehicleType
+  enteredAt    DateTime    @default(now())
+  exitedAt     DateTime?
+  amount       Int?
+  entryShiftId String
+  entryShift   CashShift   @relation("EntryShift", fields: [entryShiftId], references: [id])
+  exitShiftId  String?
+  exitShift    CashShift?  @relation("ExitShift", fields: [exitShiftId], references: [id])
+
+  @@index([plate, exitedAt])
+}
+
+// Capacidad global del parqueadero de demostración. Una sola fila.
+model ParkingCapacity {
+  id    Int @id
+  total Int
 }

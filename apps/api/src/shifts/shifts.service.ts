@@ -42,7 +42,9 @@ export class ShiftsService {
 
   async close(userId: string, dto: CloseShiftDto) {
     return this.prisma.$transaction(async (tx) => {
-      const shift = await tx.cashShift.findFirst({ where: { userId, status: 'OPEN' } });
+      // Serialize closing with vehicle payments and entries on the same cash shift.
+      const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "CashShift" WHERE "userId" = ${userId} AND status = 'OPEN' FOR UPDATE`;
+      const shift = rows[0] ? await tx.cashShift.findFirst({ where: { id: rows[0].id, status: 'OPEN' } }) : null;
       if (!shift) throw new NotFoundException('No tiene un turno de caja abierto');
 
       const { expectedAmount, difference, result } = countCash(

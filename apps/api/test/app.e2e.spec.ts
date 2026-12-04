@@ -111,6 +111,44 @@ describe('GoPark API — Sprint 1 (e2e)', () => {
     });
   });
 
+  describe('HU-03 / HU-04 Operación vehicular', () => {
+    let visitId: string;
+    it('rechaza entradas sin turno', () =>
+      request(app.getHttpServer()).post('/parking/entry').set('Cookie', operatorCookie)
+        .send({ plate: 'TEST123', vehicleType: 'CAR' }).expect(403));
+
+    it('registra y consulta una entrada, evita duplicados y cobra una sola vez', async () => {
+      await request(app.getHttpServer()).post('/shifts/open').set('Cookie', operatorCookie)
+        .send({ openingAmount: 50000 }).expect(201);
+      const entry = await request(app.getHttpServer()).post('/parking/entry').set('Cookie', operatorCookie)
+        .send({ plate: 'test123', vehicleType: 'CAR' }).expect(201);
+      visitId = entry.body.id;
+      expect(entry.body).toMatchObject({ plate: 'TEST123', exitedAt: null });
+      const ticket = await request(app.getHttpServer()).get(`/parking/ticket/${visitId}`).set('Cookie', operatorCookie).expect(200);
+      expect(ticket.body.id).toBe(visitId);
+      const occupancy = await request(app.getHttpServer()).get('/parking/occupancy').set('Cookie', operatorCookie).expect(200);
+      expect(occupancy.body).toMatchObject({ total: 20, occupied: 1, available: 19 });
+      await request(app.getHttpServer()).post('/parking/entry').set('Cookie', operatorCookie)
+        .send({ plate: 'TEST123', vehicleType: 'CAR' }).expect(409);
+      const search = await request(app.getHttpServer()).get('/parking?plate=TEST123').set('Cookie', operatorCookie).expect(200);
+      expect(search.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: visitId })]));
+      const exit = await request(app.getHttpServer()).post(`/parking/${visitId}/exit`).set('Cookie', operatorCookie).expect(201);
+      expect(exit.body.amount).toBe(3000);
+      const freed = await request(app.getHttpServer()).get('/parking/occupancy').set('Cookie', operatorCookie).expect(200);
+      expect(freed.body).toMatchObject({ occupied: 0, available: 20 });
+      const metrics = await request(app.getHttpServer()).get('/parking/metrics').set('Cookie', adminCookie).expect(200);
+      expect(metrics.body).toMatchObject({ revenue: 3000, closed: 1 });
+      await request(app.getHttpServer()).post(`/parking/${visitId}/exit`).set('Cookie', operatorCookie).expect(409);
+      const close = await request(app.getHttpServer()).post('/shifts/close').set('Cookie', operatorCookie)
+        .send({ declaredAmount: 53000 }).expect(200);
+      expect(close.body).toMatchObject({ cashCollected: 3000, expectedAmount: 53000, difference: 0 });
+    });
+
+    afterAll(async () => {
+      if (visitId) await prisma.parkingVisit.delete({ where: { id: visitId } });
+    });
+  });
+
   it('logout borra la cookie', async () => {
     const res = await request(app.getHttpServer()).post('/auth/logout').set('Cookie', operatorCookie).expect(204);
     expect((res.headers['set-cookie'] as unknown as string[])[0]).toMatch(/gopark_token=;/);

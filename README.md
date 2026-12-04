@@ -10,19 +10,11 @@ Plataforma web para la gestión y el control vehicular en parqueaderos comercial
 | Sprint | Fechas | HU | Estado |
 |---|---|---|---|
 | 1 — Arquitectura base, autenticación y turnos de caja | 30/09 – 14/10 | HU-01, HU-02, HU-09 | ✅ Terminado ([detalle](docs/sprint-1/README.md)) |
-<<<<<<< Updated upstream
-| 2 — Registro operativo, tarifas y tickets QR | 14/10 – 28/10 | HU-03, HU-04 | ⏳ Pendiente |
-| 3 — Control de aforo y lector QR | 28/10 – 11/11 | HU-05, HU-06 | ⏳ Pendiente |
-| 4 — Panel administrativo, métricas y despliegue | 11/11 – 25/11 | HU-07, HU-08 | ⏳ Pendiente |
-
-Gestión Scrum en Notion: [Gestión de GoPark](https://app.notion.com/p/Gesti-n-de-GoPark-109c7975363383b1aaa00170da18e3d9)
-=======
 | 2 — Registro operativo, tarifas y tickets QR | 14/10 – 28/10 | HU-03, HU-04 | 🔄 Flujo básico y QR implementados; tarifas avanzadas pendientes |
 | 3 — Control de aforo y lector QR | 28/10 – 11/11 | HU-05, HU-06 | 🔄 Implementado; validación de cámara pendiente |
 | 4 — Panel administrativo, métricas y despliegue | 11/11 – 25/11 | HU-07, HU-08 | 🔄 Dashboard y CSV implementados; despliegue pendiente |
 
 Gestión Scrum: [Jira GoPark](https://gopark.atlassian.net/jira/software/projects/GOP/boards/3) (registro retrospectivo del Sprint 1, sprint de entrega activo a partir del 04/12/2026). [Notion](https://app.notion.com/p/Gesti-n-de-GoPark-109c7975363383b1aaa00170da18e3d9) fue la herramienta inicialmente prevista.
->>>>>>> Stashed changes
 
 ## Problema
 
@@ -102,19 +94,11 @@ GitHub Actions ejecuta en cada Pull Request: lint, verificación de tipos, prueb
 | Autenticación y roles | JWT en cookie HttpOnly, roles ADMIN y OPERATOR | HU-01 | ✅ |
 | Turnos de caja | Apertura con base, cierre con arqueo esperado vs. declarado | HU-02 | ✅ |
 | Landing page | Página informativa | HU-09 | ✅ |
-<<<<<<< Updated upstream
-| Check-in express | Registro por placa y tipo, ticket QR | HU-03 | ⏳ |
-| Tarifas y check-out | Minutos de gracia, fracción, hora y tarifa nocturna (patrón Strategy) | HU-04 | ⏳ |
-| Lector QR | Escaneo con la cámara web | HU-05 | ⏳ |
-| Aforo concurrente | Reserva atómica del cupo (`SELECT ... FOR UPDATE`) | HU-06 | ⏳ |
-| Dashboard | Aforo en vivo, ingresos y horas pico | HU-07 | ⏳ |
-=======
 | Check-in express | Registro por placa y tipo, ticket con QR y búsqueda | HU-03 | 🔄 Implementado |
 | Tarifas y check-out | Cobro por hora iniciada y actualización de caja; reglas avanzadas pendientes | HU-04 | 🔄 Básico |
 | Lector QR | Ticket QR, escaneo por cámara o consulta manual | HU-05 | 🔄 Implementado, cámara pendiente de validar |
 | Aforo concurrente | Capacidad demo de 20 cupos, registro serializado | HU-06 | 🔄 Implementado |
 | Dashboard | Ocupación, ingresos, últimos registros y exportación CSV | HU-07 | 🔄 Implementado, horas pico pendiente |
->>>>>>> Stashed changes
 | CI/CD y despliegue | GitHub Actions, Vercel, Render y Supabase | HU-08 | 🔄 CI listo |
 
 ## Arquitectura

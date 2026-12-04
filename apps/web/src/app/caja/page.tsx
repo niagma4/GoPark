@@ -1,5 +1,5 @@
 'use client';
-import { Clock, LogIn, Lock, Wallet } from 'lucide-react';
+import { Clock, Lock, Wallet } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { AppHeader } from '@/components/app-header';
@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/input';
 import { api, ApiError, post } from '@/lib/api';
 import type { CashShift, User } from '@/lib/types';
 import { formatCOP, formatDateTime } from '@/lib/utils';
+import { ParkingOperation } from '@/components/parking-operation';
 
 /**
  * Vista de caja del operador (HU-02).
@@ -62,7 +63,7 @@ export default function CajaPage() {
             }}
           />
         ) : shift ? (
-          <OpenShiftView shift={shift} onClose={() => setCloseDialog(true)} />
+          <OpenShiftView shift={shift} onClose={() => setCloseDialog(true)} onPayment={load} />
         ) : (
           <Card className="mx-auto max-w-lg p-8 text-center">
             <Lock className="mx-auto h-10 w-10 text-slate-400" aria-hidden />
@@ -101,21 +102,13 @@ export default function CajaPage() {
   );
 }
 
-function OpenShiftView({ shift, onClose }: { shift: CashShift; onClose: () => void }) {
+function OpenShiftView({ shift, onClose, onPayment }: { shift: CashShift; onClose: () => void; onPayment: () => Promise<void> }) {
   const expected = shift.openingAmount + shift.cashCollected;
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       <Card className="p-6 lg:col-span-2">
         <h1 className="text-xl font-bold">Operación del parqueadero</h1>
-        <p className="mt-1 text-sm text-slate-500">El registro de entradas y salidas se habilita en el Sprint 2 (HU-03 y HU-04).</p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <Button variant="outline" disabled className="h-20 text-base">
-            <LogIn className="h-5 w-5" /> Registrar entrada
-          </Button>
-          <Button variant="outline" disabled className="h-20 text-base">
-            <Wallet className="h-5 w-5" /> Cobrar salida
-          </Button>
-        </div>
+        <ParkingOperation onPayment={onPayment} />
       </Card>
       <Card className="p-6">
         <div className="flex items-center justify-between">
