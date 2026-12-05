@@ -5,8 +5,9 @@ import { AppHeader } from '@/components/app-header';
 import { Badge, ResultBadge } from '@/components/ui/badge';
 import { Card, Stat } from '@/components/ui/card';
 import { api, ApiError } from '@/lib/api';
-import { resultOf, type CashShift, type User } from '@/lib/types';
+import { resultOf, type CashShift, type User, type ParkingMetrics } from '@/lib/types';
 import { formatCOP, formatDateTime } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 /**
  * Área del administrador. Sprint 1: auditoría de turnos de caja (HU-02) y usuarios (HU-01).
@@ -18,19 +19,23 @@ export default function AdminPage() {
   const [shifts, setShifts] = useState<CashShift[]>([]);
   const [users, setUsers] = useState<(User & { active: boolean })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState<ParkingMetrics | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([
       api<{ user: User }>('/auth/me'),
       api<CashShift[]>('/shifts'),
       api<(User & { active: boolean })[]>('/users'),
+      api<ParkingMetrics>('/parking/metrics'),
     ])
-      .then(([me, s, u]) => {
+      .then(([me, s, u, m]) => {
         setUser(me.user);
         setShifts(s);
         setUsers(u);
+        setMetrics(m);
       })
-      .catch((e) => e instanceof ApiError && e.status === 401 && router.replace('/login'))
+      .catch((e) => { if (e instanceof ApiError && e.status === 401) router.replace('/login'); else setError('No se pudo cargar la información del panel.'); })
       .finally(() => setLoading(false));
   }, [router]);
 
@@ -38,10 +43,21 @@ export default function AdminPage() {
   const closed = shifts.filter((s) => s.status === 'CLOSED');
   const totalDiff = closed.reduce((acc, s) => acc + (s.difference ?? 0), 0);
 
+  function exportCsv() {
+    if (!metrics) return;
+    const quote = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const lines = [['Placa', 'Tipo', 'Entrada', 'Salida', 'Cobro COP'], ...metrics.visits.map(v => [v.plate, v.vehicleType, v.enteredAt, v.exitedAt, v.amount])];
+    const url = URL.createObjectURL(new Blob(['\uFEFF', lines.map(row => row.map(quote).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'gopark-registros.csv'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <>
       <AppHeader user={user} section="Administración" />
       <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Panel de control GoPark</h1><p className="text-sm text-slate-500">Ocupación actual y recaudo histórico.</p></div><Button variant="outline" disabled={!metrics} onClick={exportCsv}>Exportar CSV (Excel)</Button></div>
+        {metrics && <><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Stat label="Cupos ocupados" value={`${metrics.occupied}/${metrics.total}`} /><Stat label="Cupos disponibles" value={String(metrics.available)} /><Stat label="Salidas registradas" value={String(metrics.closed)} /><Stat label="Recaudo histórico" value={formatCOP(metrics.revenue)} /></div><Card className="p-4"><h2 className="font-bold">Ocupación actual</h2><progress className="mt-2 w-full accent-emerald-600" value={metrics.occupied} max={metrics.total} /><p className="text-sm text-slate-500">{Math.round(metrics.occupied / metrics.total * 100)}% de ocupación</p></Card><Card className="overflow-x-auto p-4"><h2 className="font-bold">Últimos 100 registros vehiculares</h2><table className="mt-3 w-full min-w-[600px] text-sm"><thead><tr className="text-left text-slate-500">{['Placa','Tipo','Entrada','Salida','Cobro'].map(h => <th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{metrics.visits.map(v => <tr key={v.id} className="border-t"><td className="p-2 font-medium">{v.plate}</td><td className="p-2">{v.vehicleType === 'CAR' ? 'Auto' : 'Moto'}</td><td className="p-2">{formatDateTime(v.enteredAt)}</td><td className="p-2">{formatDateTime(v.exitedAt)}</td><td className="p-2">{formatCOP(v.amount)}</td></tr>)}</tbody></table></Card></>}
         <div>
           <h1 className="text-2xl font-bold">Auditoría de turnos de caja</h1>
           <p className="text-sm text-slate-500">Arqueo de cada turno: total esperado frente al efectivo declarado por el cajero.</p>

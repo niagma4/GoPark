@@ -1,0 +1,145 @@
+// GoPark - modelo de datos
+// Monolito modular sobre Next.js 15. PostgreSQL 16 gestionado con Prisma ORM.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+}
+
+enum VehicleType {
+  CAR
+  MOTORCYCLE
+  BICYCLE
+}
+
+/// Modo de liquidacion del motor de tarifas. Se resuelve con el patron Strategy.
+enum BillingMode {
+  HOUR
+  FRACTION
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+enum SessionStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(OPERATOR)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  shifts   Shift[]
+  sessions ParkingSession[]
+
+  @@index([role])
+}
+
+/// Configuracion de capacidad y tarifa por tipo de vehiculo.
+/// Es la fuente de verdad que consume el motor de tarifas.
+model VehicleTypeConfig {
+  id             String      @id @default(cuid())
+  type           VehicleType @unique
+  label          String
+  capacity       Int
+  billingMode    BillingMode @default(FRACTION)
+  /// Minutos de gracia que no se cobran al inicio de la sesion.
+  graceMinutes   Int         @default(10)
+  /// Tamano de la fraccion de cobro en minutos (solo para FRACTION).
+  fractionMinutes Int        @default(15)
+  /// Valor por hora (HOUR) o por fraccion (FRACTION) en pesos colombianos.
+  dayRate        Int
+  /// Valor en horario nocturno, en la misma unidad que dayRate.
+  nightRate      Int
+  nightEnabled   Boolean     @default(true)
+  nightStartHour Int         @default(20)
+  nightEndHour   Int         @default(7)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+}
+
+/// Turno de caja. El arqueo compara el efectivo esperado con el declarado.
+model Shift {
+  id             String      @id @default(cuid())
+  userId         String
+  status         ShiftStatus @default(OPEN)
+  /// Base de efectivo con la que inicia el turno.
+  baseAmount     Int
+  /// Efectivo contado por el operador al cerrar.
+  declaredAmount Int?
+  /// Base + pagos en efectivo registrados durante el turno.
+  expectedAmount Int?
+  /// declaredAmount - expectedAmount. Negativo indica faltante.
+  difference     Int?
+  openedAt       DateTime    @default(now())
+  closedAt       DateTime?
+
+  user     User             @relation(fields: [userId], references: [id])
+  sessions ParkingSession[]
+  payments Payment[]
+
+  @@index([status])
+  @@index([userId, status])
+}
+
+/// Sesion de parqueadero: una entrada y su salida.
+model ParkingSession {
+  id            String        @id @default(cuid())
+  plate         String
+  vehicleType   VehicleType
+  status        SessionStatus @default(ACTIVE)
+  /// Token opaco que viaja en el QR del comprobante.
+  qrToken       String        @unique
+  enteredAt     DateTime      @default(now())
+  exitedAt      DateTime?
+  /// Valor liquidado por el motor de tarifas al cerrar la sesion.
+  amountCharged Int?
+  /// Detalle del calculo (tramos y unidades) para auditoria.
+  tariffDetail  Json?
+  shiftId       String
+  userId        String
+
+  shift   Shift    @relation(fields: [shiftId], references: [id])
+  user    User     @relation(fields: [userId], references: [id])
+  payment Payment?
+
+  @@index([status, vehicleType])
+  @@index([plate, status])
+}
+
+model Payment {
+  id        String        @id @default(cuid())
+  sessionId String        @unique
+  shiftId   String
+  amount    Int
+  method    PaymentMethod @default(CASH)
+  createdAt DateTime      @default(now())
+
+  session ParkingSession @relation(fields: [sessionId], references: [id])
+  shift   Shift          @relation(fields: [shiftId], references: [id])
+
+  @@index([shiftId, method])
+  @@index([createdAt])
+}
