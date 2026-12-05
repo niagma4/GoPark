@@ -123,7 +123,7 @@ Monolito modular documentado con el modelo C4. Los diagramas están escritos com
 
 ## Uso de IA
 
-Según la política del curso, el uso de asistentes de IA se declara en los commits y en las entregas. Parte del código del Sprint 1 se generó con un asistente de IA (Claude) y el equipo lo revisó.
+Según la política del curso, el uso de asistentes de IA se declara en los commits y en las entregas. Parte del código del Sprint 1 se generó con un asistente de IA (Claude) y el equipo lo revisó..
 
 ## Referencias
 
