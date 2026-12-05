@@ -7,7 +7,7 @@
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",
     "start:dev": "nest start --watch",
-    "lint": "eslint \"{src,test,prisma}/**/*.ts\"",
+    "lint": "ESLINT_USE_FLAT_CONFIG=false eslint \"{src,test,prisma}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
     "test": "jest src",
     "test:cov": "jest --coverage",
